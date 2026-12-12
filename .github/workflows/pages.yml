@@ -30,18 +30,15 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
-    outputs:
-      sha: ${{ steps.verify.outputs.sha }}
     steps:
       - name: Require the current default-branch revision
-        id: verify
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          test "$SOURCE_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-          printf 'sha=%s\n' "$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
 
   build:
     needs: source
@@ -53,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.source.outputs.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -82,20 +79,18 @@ jobs:
           python tests/sharing_smoke.py
           python tests/sharing_flask_smoke.py
       - name: Verify the generated site and source revision
-        env:
-          SOURCE_SHA: ${{ needs.source.outputs.sha }}
         run: |
-          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           args=()
           # The scheduled refresh generates fresh catalogue data in this checkout.
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then args+=(--allow-dirty); fi
-          python scripts/verify_build.py _site --target github --source-sha "$SOURCE_SHA" "${args[@]}"
+          python scripts/verify_build.py _site --target github --source-sha "$GITHUB_SHA" "${args[@]}"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
   deploy:
-    needs: [source, build]
+    needs: build
     permissions:
       contents: read
       pages: write
@@ -108,8 +103,7 @@ jobs:
       - name: Confirm the site revision is still current
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ needs.source.outputs.sha }}
-        run: test "$SOURCE_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+        run: test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
