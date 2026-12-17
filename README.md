@@ -18,9 +18,7 @@ Dates follow the browser timezone. An unopened past/future date gets its draw wh
 
 The site caches catalogue data after its first download and uses summaries from its published snapshot. It has no offline app shell: reopening without a network depends on the browser's page cache. Algorithm plates are part of the published files. Unverified remote covers are retained as source data and are not the main image. “Check catalogue updates” downloads a published snapshot; it does not crawl Wikipedia in the browser.
 
-## Run locally
-
-### Share a work
+## Share a work
 
 The share icon below the card actions opens device sharing (when supported), X, Facebook, WhatsApp, Threads, copy-link and save-card options. Sharing is always initiated by you; nothing is posted automatically. Platform previews may differ. Save the 1200 × 630 original-art PNG and attach it manually when a platform cannot attach an image from a link.
 
@@ -28,11 +26,9 @@ Each published work has a stable `works/<encoded-id>.html` URL. Opening it shows
 
 The invitation and share controls follow the browser's preferred language: Chinese for `zh` variants, English otherwise. Work text and the rest of the interface are not automatically translated.
 
-Read-only pages include the year, source links and text attribution/license without JavaScript. Leaving a shared work changes its URL and removes its work-specific preview metadata only after a successful draw response; a failed request preserves the shared page. Flask's bundled catalogue identifies candidate public links, **not confirmed deployments**: the sharing panel labels them unverified without contacting the public site. Local-only entries can save cards offline without a public URL. Only an index fetched from the actual public site confirms that it lists the work; this does not certify platform previews or individual resource availability.
+Local share links are unverified until checked against the public catalogue. Local-only works can still be saved as cards. See the [sharing examples](docs/ui-sharing-review/verification.md).
 
-Builds generate transparent version-5 artwork (extractor remains at version 4), work HTML and PNG cards offline. PNGs use content-hash filenames and a bundled SIL-OFL Noto Serif CJK font; no poster is copied. Pillow and resvg-py are installed by `requirements.txt`. The font stays in the source/build environment, not the deployed site. `build-metrics.json` records duration and output size. See [UI/sharing verification](docs/ui-sharing-review/verification.md) for measurements, screenshots and limitations; [v4 evidence](docs/artwork-review/) remains unchanged.
-
-### Start Flask
+## Start Flask
 
 Requires Python 3.9+; recorded maintainer validation used Windows/Python 3.14. macOS/Linux use `.venv/bin/python` in place of the Windows venv path.
 
@@ -86,8 +82,6 @@ python tests/site_smoke.py
 ```
 
 `site_smoke.py` expects the static build first. Tests cover reachability/non-repeating cycles, persistence/concurrency, offline initial data, error dates, update fallback, pagination and desktop/mobile interactions. Statistical checks are not proof of physical randomness.
-
-[Pages workflow](.github/workflows/pages.yml) runs backend/browser tests and deploys after main pushes. A weekly Monday 04:23 UTC refresh attempts to rebuild the snapshot; failure retains the prior site. Its deployed `data/site-catalog.json` is not automatically committed, and old release datasets stay unchanged. Deployment includes public catalogue/assets/licenses, never local SQLite history.
 
 ## Contributing and roadmap
 

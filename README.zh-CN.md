@@ -10,17 +10,9 @@
 
 ![Daily musical card](docs/assets/daily-card.png)
 
-## 已实现
+## 打开每日卡片
 
-- **每日抽取**：每天第一次访问时，使用 `secrets.choice`（操作系统提供的安全随机源）等概率抽取一部，并把剧目快照保存到 SQLite。刷新页面、重启、更新片库都不会改变该日结果。
-- **不放回抽取**：每日片单和“再抽一部”分别维护已抽记录；每轮覆盖全部可用剧目，耗尽后开启新一轮。每轮交界避免连续重复（仅一部可用时除外）。两种模式之间可能遇到同一部。
-- **真正的大型来源片库**：附带从 Wikipedia 的 156 个年份分类抓取、按页面 ID 去重的片库。收录经典、冷门及不同国家的作品；保留原始条目链接，不编造剧名或官网。
-- **离线可用**：片库和超过 2,600 篇百科摘要随程序附带。联网时后台更新当前作品资料；断网时仍可抽取并阅读已有摘要。每部作品另有根据本地剧名和简介生成的原创 SVG 插画。它不是剧情的完整理解，也不是海报。未核实许可的远端图片保留来源资料，但不作为主画面；加载失败不会重新抽剧。
-- **日期回看**：左右按钮或日期选择器查看其他日期，点击“回到今日”返回。尚未打开过的日期在第一次查看时抽取，包括过去和未来日期；它不是历史演出档案。
-- **片库更新**：点击“更新片库”启动后台全量抓取。独立运行时，片库超过 7 天会在启动时自动更新；完整抓取成功后才替换，失败保留现有片库。页面显示进度、错误和实际条目数。
-- **翻转卡片**：点击封面或“翻面看链接”，查看百科、已收录官网和演出搜索。支持键盘、手机、减少动态效果偏好和请求失败重试。
-
-## 网站版与本地版
+用日期选择器查看其他日期，首次打开时才会抽取。翻面查看百科与来源链接。每日抽取和自由抽取各自按轮次去重，两种模式可能抽到同一剧目。
 
 网站发布在 [GitHub Pages](https://styayur.github.io/musical-spinningtop/)，无需 Python。浏览器使用 `crypto.getRandomValues` 和拒绝采样避免取模偏差，使用 IndexedDB 事务保存每日结果与抽取周期。每日日期以浏览器所在时区为准；同一浏览器的多个标签页共享记录，不同浏览器/设备分别保存，清除网站数据会重置历史。
 
@@ -28,18 +20,7 @@
 
 GitHub Actions 在每次推送 `main` 后执行后端与浏览器测试，再部署网站；每周一 UTC 04:23 尝试重抓片库与摘要并部署。定时抓取失败会保留上一版网站。定时快照通过网站的 `data/site-catalog.json` 提供，不自动提交到仓库，Release 中的数据保持发布时版本。
 
-构建网站：
-
-```powershell
-.venv\Scripts\python.exe build_site.py
-python -m http.server 8080 --directory _site
-```
-
-部署内容仅包含公开片库、前端资源和 LICENSE，**不包含本机抽取历史或 SQLite 数据库**。网站持续提供仓库完整源码入口；代码采用 AGPL-3.0-only，资料按各自许可标注。
-
-## 运行
-
-### 分享作品
+## 分享作品
 
 卡片操作区下方的单一分享图标提供设备原生分享（浏览器支持时）、X、Facebook、WhatsApp、Threads、复制链接及保存卡片。所有分享均需主动点击，不自动发布。平台预览可能不同；无法直接附加图片时，可保存 1200 × 630 PNG 后手动附加。
 
@@ -47,11 +28,9 @@ python -m http.server 8080 --directory _site
 
 首页邀请语和分享组件读取浏览器首选语言：`zh` 及其变体使用中文，其余或缺失时使用英文。不翻译作品原文，也不扩大为全站国际化。
 
-只读作品页无需 JavaScript 即可显示年份、来源、文字署名和许可。返回每日／自由探索成功后才切换 URL 并移除原作品预览元数据；请求失败时保留共享页面。Flask 内置目录只提供候选公开链接，不能证明已经上线，分享面板会明确标记“尚未在线确认”，不主动访问公开站点。本地独有作品没有公开链接，但仍可离线保存卡片。只有从实际公开站点取得的分享目录可确认作品已被列入；这不等于验证了平台预览或每项资源的可达性。
+本地版的分享链接需要在线核对。仅在本地收录的作品也可离线保存卡片。参阅[分享示例](docs/ui-sharing-review/verification.md)。
 
-构建离线生成 v5 透明插画、作品页和 PNG 分享卡片，提取器仍为 v4。分享卡片只使用原创插画、标题、可用年份和品牌；按内容摘要缓存，使用随仓库附带的 SIL-OFL Noto Serif CJK 字体处理中日韩文字。`requirements.txt` 包含 Pillow 和 resvg-py；字体只用于构建，不随网站部署。`build-metrics.json` 记录耗时和产物体积。详见[本轮验收与截图](docs/ui-sharing-review/verification.md)；[既有 v4 证据](docs/artwork-review/)保持不变。
-
-### 启动 Flask
+## 启动 Flask
 
 需要 **Python 3.9+**（本次在 Windows / Python 3.14 验证）。
 
@@ -91,34 +70,6 @@ SQLite 的 `BEGIN IMMEDIATE` 事务确保多个标签页或并发请求不会为
 
 抓取遵循 [MediaWiki Categorymembers](https://www.mediawiki.org/wiki/API:Categorymembers) 与 [Continue](https://www.mediawiki.org/wiki/API:Continue) 协议：最多 3 个并行连接、请求超时、一次重试、明确 User-Agent。摘要以 20 个页面为一批抓取。详情请求合并去重，最多排队 12 部；成功缓存 7 天，失败冷却 5 分钟。
 
-## 文件与维护
-
-| 文件 | 用途 |
-| --- | --- |
-| `artwork/` | 静态版与本地版共用的离线插画生成器 |
-| `docs/artwork.md` | 算法性质、离线边界、许可和复现方法 |
-| `build_site.py` | 生成 GitHub Pages 网站到 `_site/` |
-| `static/static-api.js` | 浏览器安全随机与 IndexedDB 存储 |
-| `.github/workflows/pages.yml` | 测试、定时片库更新与网站部署 |
-| `app.py` | Flask 接口、SQLite 抽取、后台详情缓存 |
-| `catalog.py` | 分页抓取、去重、原子发布完整片库 |
-| `cache_articles.py` | 重建可随程序分发的离线摘要 |
-| `data/catalog.json` | 随程序附带的真实剧目快照 |
-| `data/articles.json` | 附带英文摘要、部分中文名、图片和出处链接 |
-| `data/musicals.json` | 人工补充的中文名、创作者与官网信息 |
-| `data/exclusions.json` | 已核对的非目标条目及排除理由 |
-| `data/runtime/` | 本机数据库、更新后的片库，不提交 Git |
-| `tests/` | 后端回归和浏览器功能测试 |
-
-重建分发用快照（需要联网；中途失败不会覆盖旧文件）：
-
-```powershell
-.venv\Scripts\python.exe catalog.py
-.venv\Scripts\python.exe cache_articles.py
-```
-
-日常使用点击界面的“更新片库”即可，更新保存在运行目录。人工补充信息通过 `wiki` 字段匹配真实条目；增加新的抽取作品应通过来源分类或维护 `data/catalog.json` 中有明确来源的记录。
-
 ## 接口与测试
 
 - `GET /api/musical`：今天；可选 `date=YYYY-MM-DD` 或兼容旧版 `offset=-1`。
@@ -154,24 +105,6 @@ python scripts/verify_build.py dist/personal --target personal --source-sha <固
 personal 产物可整体挂载到 `/spinningtop/`，本阶段尚未部署。原 GitHub Pages 的 `.html` 永久链接保持不变；personal 使用无扩展名 canonical。不同域名的历史记录各自保存，不进行同步。Flask 可通过 `SPINNINGTOP_TARGET=personal` 选择公开候选链接，仍能离线保存本地卡片。产物清单、源码归属、路由、CSP、404 与资源限制见[集成契约](docs/deployment-integration.md)，双目标结果见[验收记录](docs/portable-deployment/verification.md)。
 
 当前片库与摘要快照日期、条目数量、抓取命令和许可证边界见 [docs/data-provenance.md](docs/data-provenance.md)。运行 `python scripts/validate_catalog.py` 会在不联网的情况下检查重复 ID、重复 Wikipedia 页面 ID、标题冲突、缺失摘要和来源链接。`data/runtime/` 与 SQLite 数据库属于本机运行数据，不应提交到 Git。
-
-## Roadmap
-
-### Current
-
-- One-musical-a-day draw over a 2,650-title catalogue with offline summaries.
-
-### Next
-
-- Refresh the catalogue pipeline.
-
-### Future
-
-- Additional discovery modes and metadata views.
-
-### Not planned
-
-- Audio streaming or downloading copyrighted recordings; user accounts.
 
 ## 参与开发与反馈
 
