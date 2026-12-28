@@ -54,6 +54,15 @@ def _build(destination, deployment, source_sha, source_dirty):
     )
     html = (BASE / "templates" / "index.html").read_text(encoding="utf-8-sig")
     html = html.replace(">更新片库</button>", ">检查片库更新</button>")
+    # Include the code revision before the manifest hashes the finished pages.
+    repo = "https://github.com/styayur/musical-spinningtop"
+    refresh = " · 构建时更新了工作区内容" if source_dirty else ""
+    disclosure = (
+        f'<p><a href="{repo}/tree/{source_sha}">构建源码 {source_sha[:12]}</a>{refresh}'
+        f' · <a href="{repo}/blob/{source_sha}/LICENSE">许可全文</a>'
+        f' · <a href="{repo}/releases">发行说明</a> · <a href="{repo}/security">安全</a></p>'
+    )
+    html = html.replace('<p id="licenseNote">', disclosure + '<p id="licenseNote">', 1)
     (output / "index.html").write_text(page_shell(html, deployment, static=True).replace('<!-- SHARE_HEAD -->', home_metadata(deployment)), encoding="utf-8")
     (output / "deployment.json").write_text(json.dumps(deployment.frontend(), indent=2), encoding="utf-8")
     for name in ("app.js", "static-api.js", "style.css", "sharing.js", "deployment.js"):
