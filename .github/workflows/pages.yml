@@ -86,7 +86,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then args+=(--allow-dirty); fi
           python scripts/verify_build.py _site --target github --source-sha "$GITHUB_SHA" "${args[@]}"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: _site
           inputs: |
