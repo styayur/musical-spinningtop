@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -26,6 +27,28 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit(message)
 
 
+def check_titles(rows, articles):
+    """Require independent source evidence for distinct case-sensitive page titles."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["wiki"].casefold(), []).append(row)
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        titles, years = set(), set()
+        for row in group:
+            title = row["wiki"]
+            source = articles.get(row["id"], {}).get("intro_source", "")
+            canonical = "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
+            require(title not in titles and row["year"] not in years
+                    and row["id"] == f"en:{row['pageid']}"
+                    and unquote(row["wiki_url"]) == canonical
+                    and unquote(source) == canonical,
+                    f"catalog.json: duplicate wiki title {title} without distinct sources")
+            titles.add(title)
+            years.add(row["year"])
+
+
 def main() -> int:
     catalog = load("catalog.json")
     articles = load("articles.json")
@@ -39,7 +62,6 @@ def main() -> int:
 
     ids: set[str] = set()
     page_ids: set[int] = set()
-    titles: set[str] = set()
     required = {"id", "pageid", "wiki", "title", "year", "wiki_url"}
     for index, row in enumerate(musicals):
         require(isinstance(row, dict), f"catalog.json: row {index} is not an object")
@@ -55,11 +77,10 @@ def main() -> int:
         page_ids.add(page_id)
         title = row["wiki"]
         require(isinstance(title, str) and title.strip(), f"catalog.json: empty title for {identity}")
-        require(title.casefold() not in titles, f"catalog.json: duplicate wiki title {title}")
-        titles.add(title.casefold())
         require(isinstance(row["year"], int) and 1800 <= row["year"] <= 2100, f"catalog.json: invalid year for {identity}")
         require(str(row["wiki_url"]).startswith("https://en.wikipedia.org/wiki/"), f"catalog.json: invalid wiki_url for {identity}")
 
+    check_titles(musicals, article_rows)
     missing_articles = ids.difference(article_rows)
     orphan_articles = set(article_rows).difference(ids)
     require(not missing_articles, f"articles.json: missing {len(missing_articles)} catalogue ids")
