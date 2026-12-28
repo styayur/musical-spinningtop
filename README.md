@@ -22,6 +22,8 @@ The site caches catalogue data after its first download and uses summaries from 
 
 The share icon below the card actions opens device sharing (when supported), X, Facebook, WhatsApp, Threads, copy-link and save-card options. Sharing is always initiated by you; nothing is posted automatically. Platform previews may differ. Save the 1200 × 630 original-art PNG and attach it manually when a platform cannot attach an image from a link.
 
+Share card cache version 2 uses resvg-py for offline PNG rendering and fontTools for the bundled Noto Serif CJK font metrics. PyPNG checks the output during review. The deployed site does not need these packages or the font file.
+
 Each published work has a stable `works/<encoded-id>.html` URL. Opening it shows that work in a read-only mode, without drawing, consuming a cycle or changing a saved day. Choose **today** or **explore** explicitly to leave this mode. Unknown/removed works show an unavailable page; local-only works cannot advertise a public share link. Flask shares the published HTTPS URL, never localhost. Work pages contain Open Graph/X Card metadata directly in HTML.
 
 The invitation and share controls follow the browser's preferred language: Chinese for `zh` variants, English otherwise. Work text and the rest of the interface are not automatically translated.

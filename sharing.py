@@ -1,21 +1,21 @@
 """Public work identities, read-only HTML and offline original share cards."""
+import base64
 import hashlib
 import html
-import io
 import json
 import re
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from PIL import Image, ImageDraw, ImageFont
+from fontTools.ttLib import TTFont
 import resvg_py
 
 from artwork.generate import _file_lock
 from catalog import BASE
 
 from deployment import DEFAULT, PUBLIC_BASE, page_shell, work_id, work_key
-CARD_VERSION = '1'
+CARD_VERSION = '2'
 FONT = BASE / 'assets/fonts/NotoSerifCJKsc-Regular.otf'
 
 
@@ -23,9 +23,28 @@ def public_url(identity, deployment=DEFAULT):
     return deployment.public_url(identity)
 
 
+@lru_cache(maxsize=1)
+def _advances():
+    """Read horizontal advances from the single bundled font, never from host fonts."""
+    with TTFont(FONT, lazy=True) as face:
+        metrics = face['hmtx'].metrics
+        units = face['head'].unitsPerEm
+        widths = {point: metrics[glyph][0] for point, glyph in face.getBestCmap().items()}
+        return widths, units, metrics['.notdef'][0]
+
+
+class _CardFont:
+    def __init__(self, size):
+        self.size = size
+
+    def getlength(self, text):
+        widths, units, fallback = _advances()
+        return sum(widths.get(ord(ch), fallback) for ch in text) * self.size / units
+
+
 @lru_cache(maxsize=24)
 def font(size):
-    return ImageFont.truetype(str(FONT), size)
+    return _CardFont(size)
 
 
 def title_lines(title, size, width=660):
@@ -65,25 +84,41 @@ def plate_png(svg):
     return resvg_py.svg_to_bytes(svg_string=svg, skip_system_fonts=True)
 
 
+def plate_image(svg, x, y, width, height):
+    # Keep each plate in its own image so definitions and IDs cannot collide.
+    data = base64.b64encode(plate_png(svg)).decode('ascii')
+    return (f'<image x="{x}" y="{y}" width="{width}" height="{height}" '
+            f'xlink:href="data:image/png;base64,{data}"/>')
+
+
+def render_panel(width, height, elements, *, text=False):
+    markup = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+              f'width="{width}" height="{height}"><rect width="100%" height="100%" fill="#161e2b"/>'
+              + ''.join(elements) + '</svg>')
+    options = {'font_files': [str(FONT)]} if text else {}
+    return resvg_py.svg_to_bytes(svg_string=markup, skip_system_fonts=True, **options)
+
+
+def _label(x, top, size, value, color):
+    # The Noto Serif CJK ascender is 1.151 em. SVG positions text by its baseline.
+    value = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]', '\ufffd', value)
+    return (f'<text x="{x}" y="{top + round(size * 1.151)}" font-size="{size}" '
+            f'font-family="Noto Serif CJK SC" fill="{color}">{html.escape(value)}</text>')
+
+
 def card_bytes(row, svg):
-    image = Image.new('RGBA', (1200, 630), '#161e2b')
-    plate = Image.open(io.BytesIO(plate_png(svg))).convert('RGBA')
-    plate.thumbnail((360, 480), Image.Resampling.LANCZOS)
-    image.alpha_composite(plate, (790, 70))
-    draw = ImageDraw.Draw(image)
-    draw.text((64, 44), 'Spinning Top', font=font(28), fill='#c4a574')
+    parts = [plate_image(svg, 790, 70, 360, 480),
+             _label(64, 44, 28, 'Spinning Top', '#c4a574')]
     title = row.get('title_zh') or row.get('title') or 'Untitled'
     size, lines = card_layout(title)
     top = 145 + (350 - len(lines) * (size + 15)) // 2
     for line in lines:
-        draw.text((64, top), line, font=font(size), fill='#f5f0e8')
+        parts.append(_label(64, top, size, line, '#f5f0e8'))
         top += size + 15
     year = row.get('year')
     if isinstance(year, int) and not isinstance(year, bool) and 1 <= year <= 9999:
-        draw.text((66, 535), str(year), font=font(25), fill='#c4a574')
-    stream = io.BytesIO()
-    image.convert('RGB').save(stream, format='PNG', compress_level=6)
-    return stream.getvalue()
+        parts.append(_label(66, 535, 25, str(year), '#c4a574'))
+    return render_panel(1200, 630, parts, text=True)
 
 
 @lru_cache(maxsize=1)

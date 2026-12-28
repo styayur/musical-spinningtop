@@ -1,6 +1,5 @@
 """Record v5 visual evidence separately from the immutable v4 acceptance pack."""
 import hashlib
-import io
 import json
 import subprocess
 import sys
@@ -8,13 +7,12 @@ from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from PIL import Image
-import resvg_py
+import png
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from artwork.generate import plan_artwork
-from sharing import card_bytes
+from sharing import card_bytes, plate_image, plate_png, render_panel
 
 
 def main():
@@ -33,24 +31,25 @@ def main():
         assert not any(node.attrib.get('width') == '360' and node.attrib.get('height') == '480' for node in root)
         digest = hashlib.sha256(svg.encode()).hexdigest()
         if digest not in rendered:
-            rendered[digest] = Image.open(io.BytesIO(resvg_py.svg_to_bytes(svg_string=svg, skip_system_fonts=True))).convert('RGBA')
-            assert rendered[digest].getpixel((0,0))[3] == 0
+            width, height, pixels, _ = png.Reader(bytes=plate_png(svg)).asRGBA8()
+            assert (width, height) == (360, 480)
+            assert next(iter(pixels))[3] == 0
+            rendered[digest] = True
         old, new = plan_artwork(row,art_version='4'),plan_artwork(row)
         assert old['basis'] == new['basis']
         for key in ('family','subjects','count','arrangement','modifiers','palette','mirror','detail','abstract_layout'):
             assert old['recipe'][key] == new['recipe'][key]
         unchanged += 1
     sample = json.loads((ROOT/'docs/artwork-review/sample-ids.json').read_text(encoding='utf-8'))
-    sheet = Image.new('RGB',(6*200,6*260),'#161e2b')
+    sheet = []
     trace=[]
     for index,identity in enumerate(sample):
         row=rows[identity]
         plan=plan_artwork(row)
-        art=Image.open(io.BytesIO(resvg_py.svg_to_bytes(svg_string=plan['svg'], skip_system_fonts=True))).convert('RGBA')
-        art.thumbnail((180,240))
-        sheet.paste(art,((index%6)*200+10,(index//6)*260+10),art)
+        sheet.append(plate_image(plan['svg'], (index % 6) * 200 + 10,
+                                 (index // 6) * 260 + 10, 180, 240))
         trace.append({key:plan[key] for key in ('id','basis','recipe','source_digest')})
-    sheet.save(output/'artwork-v5-sheet.png')
+    (output/'artwork-v5-sheet.png').write_bytes(render_panel(1200, 1560, sheet))
     (output/'sample-trace.json').write_text(json.dumps(trace,ensure_ascii=False,indent=2),encoding='utf-8')
     longest=max(rows.values(),key=lambda row:len(row.get('title_zh') or row['title']))
     (output/'share-long-title.png').write_bytes(card_bytes(longest,plan_artwork(longest)['svg']))
