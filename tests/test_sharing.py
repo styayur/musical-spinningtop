@@ -1,4 +1,3 @@
-import io
 import json
 import tempfile
 import unittest
@@ -6,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
-from PIL import Image
+import png
 from app import create_app
 from build_site import build
 from artwork.generate import ensure_base, plan_artwork
@@ -65,15 +64,27 @@ class SharingTests(unittest.TestCase):
             with patch('artwork.generate.render_base', side_effect=AssertionError('cache')):
                 ensure_base(folder)
 
+    def test_share_labels_escape_markup(self):
+        title = '文本\x00 </text> <rect width="1200" height="630"/> & test'
+        data = card_bytes({'title': title, 'year': 2026}, render_base())
+        _, _, rows, _ = png.Reader(bytes=data).asRGBA8()
+        self.assertEqual(tuple(next(iter(rows))[:4]), (22, 30, 43, 255))
+
     def test_cards_cjk_long_title_unknown_year_and_cache(self):
         title = '长标题與繁體中文・日本語の舞台・한국어 뮤지컬 ' * 6
         size, lines = card_layout(title)
         self.assertTrue(all(font(size).getlength(line) <= 660 for line in lines))
         row = {'title':title, 'year':None}
         data = card_bytes(row, render_base())
-        image = Image.open(io.BytesIO(data))
-        self.assertEqual(image.size, (1200,630))
-        self.assertEqual(image.getpixel((0,0)), (22,30,43))
+        width, height, pixels, _ = png.Reader(bytes=data).asRGBA8()
+        self.assertEqual((width, height), (1200, 630))
+        rows = list(pixels)
+        self.assertEqual(tuple(rows[0][:4]), (22, 30, 43, 255))
+        # Real text and plate pixels must survive at their respective positions.
+        background = bytes((22, 30, 43, 255))
+        self.assertTrue(any(bytes(r[4*64:4*740]) != background * 676 for r in rows[145:495]))
+        self.assertTrue(any(bytes(r[4*790:4*1150]) != background * 360 for r in rows[70:550]))
+        self.assertTrue(all(min(r[3::4]) == 255 for r in rows))
         with tempfile.TemporaryDirectory() as folder:
             first = ensure_card(row, render_base(), folder)
             with patch('sharing.card_bytes', side_effect=AssertionError('cache miss')):
