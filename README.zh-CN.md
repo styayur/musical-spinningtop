@@ -1,10 +1,10 @@
 # Spinning Top · 每日音乐剧
 
-每天从有来源的音乐剧片库中抽取一部；随程序附带的快照包含 2,650 个条目。
+每天打开一张音乐剧卡片，读简介，查出处。同一天在同一浏览器中刷新，抽到的仍是那一部。
 
-**状态：** Experimental。片库是带日期的来源快照，不是完整名录或实时演出信息。
+**实验版。** 随程序提供的片库快照采于 2026 年 9 月 25 日，共 2,650 个条目，含部分相近剧种。各条目的资料和配图详略不一。片库未收录所有剧目，也不提供实时演出或票务信息。
 
-[English](README.md) · [Live Site](https://styayur.github.io/musical-spinningtop/) · [Documentation](docs/data-provenance.md) · [Releases](https://github.com/styayur/musical-spinningtop/releases) · [Issues](https://github.com/styayur/musical-spinningtop/issues)
+[English](README.md) · [打开每日卡片](https://styayur.github.io/musical-spinningtop/) · [资料来源](docs/data-provenance.md) · [发行版本](https://github.com/styayur/musical-spinningtop/releases) · [反馈问题](https://github.com/styayur/musical-spinningtop/issues)
 
 [![build](https://github.com/styayur/musical-spinningtop/actions/workflows/ci.yml/badge.svg)](https://github.com/styayur/musical-spinningtop/actions/workflows/ci.yml)
 

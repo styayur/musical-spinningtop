@@ -1,10 +1,10 @@
 # Spinning Top
 
-Discover one musical a day from a sourced catalogue, with persistent draws and Wikipedia summaries.
+Draw a musical each day, read its Wikipedia summary and follow the sources. Refresh in the same browser to return to today’s choice.
 
 [简体中文与数据参考](README.zh-CN.md) · [Live site](https://styayur.github.io/musical-spinningtop/) · [Releases](https://github.com/styayur/musical-spinningtop/releases) · [Data provenance](docs/data-provenance.md)
 
-**Experimental.** The bundled 25-09-2026 snapshot contains 2,650 titles. This is neither a complete worldwide musical catalogue nor a current-performance/ticket listing. Source categories include adjacent forms; metadata and available artwork vary.
+**Experimental.** The catalogue snapshot from 25 September 2026 contains 2,650 titles, including some related forms of theatre. Coverage, metadata and artwork vary. For current performances and tickets, check the theatre’s own listings.
 
 Each show has an original offline SVG plate derived from its local title and summary. That plate is a conceptual drawing, not a plot reading, poster, or Wikipedia image. See [docs/artwork.md](docs/artwork.md).
 
