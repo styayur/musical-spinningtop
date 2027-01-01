@@ -17,16 +17,19 @@ python -m venv .venv
 Artwork rules live in `artwork/` and are shared by both surfaces. Read [docs/artwork.md](docs/artwork.md) before changing imagery, composition, or SVG output. Bump `artwork/versions.py` when a change must invalidate cached plates. Regenerate the fixed review sample with:
 
 ```powershell
-python scripts/artwork_review.py
+.venv\Scripts\python.exe scripts\artwork_review.py
 ```
 
-For the static site:
+Build and test the static site. The smoke test starts its own local server and closes it when the test finishes.
 
 ```powershell
 .venv\Scripts\python.exe build_site.py
-python -m http.server 8080 --directory _site
-python tests/site_smoke.py
+.venv\Scripts\python.exe -m pip install playwright
+.venv\Scripts\python.exe -m playwright install chromium
+.venv\Scripts\python.exe tests\site_smoke.py
 ```
+
+For a manual preview, run `.venv\Scripts\python.exe -m http.server 8080 --bind 127.0.0.1 --directory _site`. Open `http://127.0.0.1:8080/` and press Ctrl+C in the terminal when done.
 
 ## Data changes
 
