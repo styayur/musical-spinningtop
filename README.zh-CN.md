@@ -2,7 +2,7 @@
 
 每天打开一张音乐剧卡片，读简介，查出处。同一天在同一浏览器中刷新，抽到的仍是那一部。
 
-**实验版。** 随程序提供的片库快照采于 2026 年 9 月 25 日，共 2,650 个条目，含部分相近剧种。各条目的资料和配图详略不一。片库未收录所有剧目，也不提供实时演出或票务信息。
+**实验版。** 随程序提供的片库快照采于 2026 年 9 月 25 日（UTC+8），共 2,650 个条目，含部分相近剧种。各条目的资料和配图详略不一。片库未收录所有剧目，也不提供实时演出或票务信息。
 
 [English](README.md) · [打开每日卡片](https://styayur.github.io/musical-spinningtop/) · [资料来源](docs/data-provenance.md) · [发行版本](https://github.com/styayur/musical-spinningtop/releases) · [反馈问题](https://github.com/styayur/musical-spinningtop/issues)
 
@@ -66,11 +66,11 @@ SQLite 的 `BEGIN IMMEDIATE` 事务确保多个标签页或并发请求不会为
 
 这不是全球所有音乐剧的完整名录，也不是某地区当前正在演出的剧目列表。来源分类包含部分轻歌剧、歌舞综艺、概念音乐剧等相邻形式；分类、年份和资料完整性取决于来源的社区维护。年份取所属年份分类的最早值，不应理解为统一的百老汇首演年份。
 
-简介优先读取中文 Wikipedia；没有中文条目时使用已有中文摘要或明确标注的英文摘要。取消了原先没有请求超时的免费翻译调用，不把百科摘要称为“官方简介”。可展开英文原文、点击来源核对。部分条目没有简介。主画面使用原创插画；条目题图只有在明确标记可复用时才作为主画面，并不保证是剧照。
+Flask 本地版优先读取中文维基百科，找不到时回退到随附的中文摘要或英文摘录。静态网站只使用随附的资料。可展开英文原文、点击来源核对。部分条目没有简介。主画面使用原创插画；条目题图只有在明确标记可复用时才作为主画面，并不保证是剧照。
 
 官网仅使用原有人工补充的链接，可能随时间失效；其余剧目提供“查找官网与演出”。Fever 按钮是 Google 对 `feverup.com` 的站内搜索，**不代表已找到当前演出或余票**。
 
-抓取遵循 [MediaWiki Categorymembers](https://www.mediawiki.org/wiki/API:Categorymembers) 与 [Continue](https://www.mediawiki.org/wiki/API:Continue) 协议：最多 3 个并行连接、请求超时、一次重试、明确 User-Agent。摘要以 20 个页面为一批抓取。详情请求合并去重，最多排队 12 部；成功缓存 7 天，失败冷却 5 分钟。
+抓取遵循 [MediaWiki Categorymembers](https://www.mediawiki.org/wiki/API:Categorymembers) 与 [Continue](https://www.mediawiki.org/wiki/API:Continue) 协议：同一进程可用三个工作线程准备数据，但实际请求串行发送，收到响应后至少间隔 0.5 秒。遇到暂时性错误时，每个请求最多尝试三次。详情见[维基媒体请求规则](docs/wikimedia-refresh.md)。摘要以 20 个页面为一批抓取。详情请求合并去重，最多排队 12 部；成功缓存 7 天，失败冷却 5 分钟。
 
 ## 接口与测试
 
@@ -82,12 +82,12 @@ SQLite 的 `BEGIN IMMEDIATE` 事务确保多个标签页或并发请求不会为
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests -v
-# 浏览器测试：另开终端运行应用，再执行（测试期间会产生抽取记录）
-python -m pip install playwright
-python -m playwright install chromium
-python tests/browser_smoke.py http://127.0.0.1:5000
-# 网站版回归测试（先运行 build_site.py）
-python tests/site_smoke.py
+# 不传网址时，Flask 测试自行启动临时服务器并使用独立数据库。
+.venv\Scripts\python.exe build_site.py
+.venv\Scripts\python.exe -m pip install playwright
+.venv\Scripts\python.exe -m playwright install chromium
+.venv\Scripts\python.exe tests/browser_smoke.py
+.venv\Scripts\python.exe tests/site_smoke.py
 ```
 
 测试覆盖不重复抽取、所有候选可达、跨实例持久化、并发同日一致性、无网络首屏、错误日期、更新失败回退、分页去重、中文来源与英文回退，以及桌面和移动端交互。统计检验不能证明随机源的物理随机性；实现直接使用系统随机源，而不是手写伪随机公式。
@@ -96,17 +96,18 @@ python tests/site_smoke.py
 
 ### 可移植静态构建
 
-本公开仓库是应用唯一源码上游；未来主站只获取固定版本产物或执行标准构建，不维护第二套实现。
+从本仓库检出已核对的提交，确认工作区干净。以下命令在已安装依赖的虚拟环境中使用 POSIX shell 执行。
 
 ```sh
+sha=$(git rev-parse HEAD)
 python build_site.py --target github --output dist/github
 python build_site.py --target personal --output dist/personal
-python scripts/verify_build.py dist/personal --target personal --source-sha <固定上游完整SHA>
+python scripts/verify_build.py dist/personal --target personal --source-sha "$sha"
 ```
 
 personal 产物可整体挂载到 `/spinningtop/`，本阶段尚未部署。原 GitHub Pages 的 `.html` 永久链接保持不变；personal 使用无扩展名 canonical。不同域名的历史记录各自保存，不进行同步。Flask 可通过 `SPINNINGTOP_TARGET=personal` 选择公开候选链接，仍能离线保存本地卡片。产物清单、源码归属、路由、CSP、404 与资源限制见[集成契约](docs/deployment-integration.md)，双目标结果见[验收记录](docs/portable-deployment/verification.md)。
 
-当前片库与摘要快照日期、条目数量、抓取命令和许可证边界见 [docs/data-provenance.md](docs/data-provenance.md)。运行 `python scripts/validate_catalog.py` 会在不联网的情况下检查重复 ID、重复 Wikipedia 页面 ID、标题冲突、缺失摘要和来源链接。`data/runtime/` 与 SQLite 数据库属于本机运行数据，不应提交到 Git。
+当前片库与摘要快照日期、条目数量、抓取命令和许可证边界见 [docs/data-provenance.md](docs/data-provenance.md)。运行 `python scripts/validate_catalog.py` 会在不联网的情况下检查重复 ID、重复 Wikipedia 页面 ID、标题冲突、缺失的摘要记录和来源链接。摘要记录存在时，正文仍可能为空。`data/runtime/` 与 SQLite 数据库属于本机运行数据，不应提交到 Git。
 
 ## 参与开发与反馈
 

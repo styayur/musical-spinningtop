@@ -35,7 +35,7 @@ For a manual preview, run `.venv\Scripts\python.exe -m http.server 8080 --bind 1
 
 - Run `catalog.py` and `cache_articles.py` only against the documented Wikipedia source categories.
 - Record the snapshot date, row count, source URL, and command in [docs/data-provenance.md](docs/data-provenance.md).
-- Run `scripts/validate_catalog.py`; duplicate ids, page ids, titles, missing articles, and orphan articles fail the build.
+- Run `scripts/validate_catalog.py`; duplicate IDs, duplicate page IDs and missing article records fail validation. Case-only title differences require distinct, source-backed entries from different years. The validator allows historical articles up to the greater of 50 records or 5% of all article records, rounded down.
 - Keep article attribution and `intro_source` intact.
 - Do not commit `data/runtime/`, SQLite databases, caches, generated `_site/`, or private draw history.
 - Images remain externally hosted and have individual licenses; code licensing does not replace content licensing.
