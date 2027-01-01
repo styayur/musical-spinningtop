@@ -7,7 +7,7 @@ The committed catalogue is a dated snapshot, not a live mirror.
 | Catalogue updated | `2026-09-24T16:36:48.116681+00:00` |
 | Catalogue rows | 2,650 |
 | Article summaries updated | `2026-09-24T16:45:48.609609+00:00` |
-| Article summaries | 2,676 (including saved entries that may no longer be in the current catalogue) |
+| Article records | 2,676, including 26 historical records outside the catalogue. The `intro_en` field is empty in 20 records. |
 | Catalogue source | https://en.wikipedia.org/wiki/Category:Musicals_by_year |
 | Article text license | CC BY-SA 4.0 |
 | Image license | Individual, recorded per source page; images are not bundled |
@@ -23,7 +23,7 @@ python scripts/validate_catalog.py
 python -m unittest discover -s tests -v
 ```
 
-`catalog.py` discovers entries from year categories, excludes configured non-target pages, de-duplicates Wikipedia page IDs, and replaces `data/catalog.json` only after a successful complete crawl. `cache_articles.py` updates `data/articles.json`. The weekly Pages workflow performs the same refresh in a clean runner; a failed refresh keeps the previous deployment.
+`catalog.py` discovers entries from year categories, excludes configured non-target pages, de-duplicates Wikipedia page IDs, and replaces `data/catalog.json` only after a successful complete crawl. `cache_articles.py` updates `data/articles.json`. Each script writes its own file after collecting its batches. If the second script fails, the first file may already have changed. Check both timestamps and rerun validation before publishing. The weekly Pages workflow uses a clean runner and keeps the previous deployment if a refresh fails.
 
 ## Lifecycle boundary
 

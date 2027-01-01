@@ -12,9 +12,9 @@ the 60-second request budget fails rather than retrying too early. The shared
 cooldown also applies to subsequent workers. Permanent HTTP/API errors fail
 without retries. Every response is closed.
 
-An exhausted refresh remains a failure. Catalogue and article files are written
-only after complete collection, so the previous successful snapshot/date is
-preserved. A synthetic retry test is not evidence of a fresh live catalogue.
+Each script replaces its own file only after collection finishes. A failed
+article refresh preserves the previous article file, but a successful catalogue
+refresh may already have replaced the catalogue. Check [both timestamps](data-provenance.md). A synthetic retry test is not evidence of a fresh live catalogue.
 Scheduled CI still requires a real successful refresh and the existing catalogue,
 backend and browser checks before deployment.
 

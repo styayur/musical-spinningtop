@@ -7,10 +7,11 @@ This public repository is the only application source upstream. A host website m
 Use a clean checkout of a reviewed full upstream SHA, Python 3.9+ and `requirements.txt`:
 
 ```sh
+sha=$(git rev-parse HEAD)
 python -m pip install -r requirements.txt
 python build_site.py --target github --output dist/github
 python build_site.py --target personal --output dist/personal
-python scripts/verify_build.py dist/personal --target personal --source-sha <PINNED_40_CHARACTER_SHA>
+python scripts/verify_build.py dist/personal --target personal --source-sha "$sha"
 ```
 
 The default remains `python build_site.py` → GitHub target in `_site`. For a source archive without its own Git metadata, supply `--source-sha <PINNED_40_CHARACTER_SHA>` to the build. This is an upstream identity assertion by the caller, not independent proof: verify the downloaded archive against a trusted release checksum first. A source directory nested in the host's Git repository never borrows the host SHA. A normal checkout rejects an explicit mismatching SHA.
@@ -40,7 +41,7 @@ The existing IndexedDB name and data format are unchanged. Each origin keeps its
 
 - `app_version` (`2.1.1`), `source_sha`, `source_dirty` (`null` for source exports).
 - Full deployment configuration; catalogue timestamp and exact `site-catalog.json` SHA-256.
-- Artwork, extractor and share-card versions (5, 4 and 1, unchanged).
+- Artwork, extractor and share-card cache versions. The current sources use 5, 4 and 2 respectively. The [November 2026 acceptance record](portable-deployment/verification.md) used share-card version 1.
 - `files`: relative POSIX paths, byte sizes and SHA-256 for every payload file.
 - Payload counts/bytes, full artifact counts/bytes including the manifest, and `inventory_sha256` over canonical compact sorted JSON of `files`.
 
@@ -56,13 +57,14 @@ The host owns all route and header configuration; none is emitted into the app m
 4. Scope CSP to the app. Tested policy: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; object-src 'none'`. HTTPS images allow existing explicitly licensed external images; hosts may restrict these origins deliberately. Do not permit arbitrary scripts or relax host-wide policies. Inline executable scripts, social SDKs and third-party tracking are unnecessary. Preserve user-activated download/clipboard/native-share permissions as appropriate; platform links simply open the chosen platform.
 5. GitHub work/homepage HTML remain `index,follow`; personal work/homepage HTML use `noindex,follow`. Both retain canonical and social metadata for the selected target; missing works are `noindex`. Mirror the personal policy in scoped response headers at the host. Staging/preview noindex headers are the host's responsibility. Keep HTML, scripts, catalogues and sharing index coherent on deploy; immutable image filenames may be cached. Old missing image URLs fall back without drawing another work.
 
-Cloudflare's documented limits are 20,000 files on Free and 25 MiB per asset; paid plans support 100,000 files with the documented Wrangler setting. Count the **entire host** plus this app against those limits, not just the app. See [Pages limits](https://developers.cloudflare.com/pages/platform/limits/) (checked 2026-11-27). This task tests a strict local mount and simulated URL normalization, not a Cloudflare deployment.
+Cloudflare's documented limits are 20,000 files on Free and 25 MiB per asset; paid plans support 100,000 files with the documented Wrangler setting. Count the **entire host** plus this app against those limits, not just the app. See [Pages limits](https://developers.cloudflare.com/pages/platform/limits/) (checked 2026-11-27). The [acceptance checks](portable-deployment/verification.md) used a strict local mount with simulated URL normalization. Check the host’s current limits before deploying.
 
 ## Acceptance interface
 
 ```sh
 python -m unittest discover -s tests -v
 python scripts/validate_catalog.py
+python -m pip install playwright
 python -m playwright install chromium
 python tests/portable_smoke.py --github dist/github --personal dist/personal
 ```

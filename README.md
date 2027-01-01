@@ -4,7 +4,7 @@ Draw a musical each day, read its Wikipedia summary and follow the sources. Refr
 
 [简体中文与数据参考](README.zh-CN.md) · [Live site](https://styayur.github.io/musical-spinningtop/) · [Releases](https://github.com/styayur/musical-spinningtop/releases) · [Data provenance](docs/data-provenance.md)
 
-**Experimental.** The catalogue snapshot from 25 September 2026 contains 2,650 titles, including some related forms of theatre. Coverage, metadata and artwork vary. For current performances and tickets, check the theatre’s own listings.
+**Experimental.** The catalogue snapshot from 25 September 2026 (UTC+8) contains 2,650 titles, including some related forms of theatre. Coverage, metadata and artwork vary. For current performances and tickets, check the theatre’s own listings.
 
 Each show has an original offline SVG plate derived from its local title and summary. That plate is a conceptual drawing, not a plot reading, poster, or Wikipedia image. See [docs/artwork.md](docs/artwork.md).
 
@@ -56,31 +56,31 @@ The local app uses `secrets.choice` and SQLite `BEGIN IMMEDIATE` transactions. I
 
 The bundled snapshot traversed 156 direct year categories under Wikipedia's Musicals by year, handled pagination, deduplicated page IDs and excluded 26 identified non-target entries from 2,676 candidates. The recorded result is 2,650. It does not recursively include musical-film categories or certify a uniform Broadway premiere year.
 
-Summaries prefer Chinese Wikipedia, otherwise supplied Chinese or labelled English text. They are excerpts, not official synopses or new machine translations. Each item retains source links. Remote images remain externally linked and are not mirrored. They are shown as the main image only with an explicit verified-reuse mark; otherwise the page shows the original plate. Official links are limited to maintained entries; the Fever button performs a site search and does not establish current performances or ticket availability.
+Flask prefers Chinese Wikipedia when available. The static edition uses bundled Chinese summaries or English excerpts. Some entries lack an introduction. They are excerpts, not official synopses or new machine translations. Each item retains source links. Remote images remain externally linked and are not mirrored. They are shown as the main image only with an explicit verified-reuse mark; otherwise the page shows the original plate. Official links are limited to maintained entries; the Fever button performs a site search and does not establish current performances or ticket availability.
 
-See [source/rebuild details](docs/data-provenance.md) and the [full reference](README.zh-CN.md#数据范围与来源). Run the offline validator before submitting catalogue changes:
+Catalogue and article requests run one at a time, with up to three attempts for transient errors. See the [Wikimedia refresh policy](docs/wikimedia-refresh.md), [source/rebuild details](docs/data-provenance.md) and the [full reference](README.zh-CN.md#数据范围与来源). Run the offline validator before submitting catalogue changes:
 
 ```powershell
-python scripts/validate_catalog.py
+.venv\Scripts\python.exe scripts/validate_catalog.py
 ```
 
 ## Tests and static builds
 
-This repository is the sole application upstream for future website integration. Build either mount from a pinned version with `python build_site.py --target github --output dist/github` or `python build_site.py --target personal --output dist/personal`. The personal output is designed for `/spinningtop/`; it is not a live deployment. GitHub's existing `.html` work links remain unchanged. See the [integration contract](docs/deployment-integration.md) for manifest verification, extensionless routes, CSP/404 requirements and offline Flask configuration, and [dual-target evidence](docs/portable-deployment/verification.md). Histories remain independent across origins.
+This repository is the sole application upstream for future website integration. Use a pinned checkout and the Python environment above to build either target. The personal output is designed for `/spinningtop/`; it is not a live deployment. GitHub's existing `.html` work links remain unchanged. See the [integration contract](docs/deployment-integration.md) for manifest verification, extensionless routes, CSP/404 requirements and offline Flask configuration, and [dual-target evidence](docs/portable-deployment/verification.md). Histories remain independent across origins.
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests -v
 .venv\Scripts\python.exe build_site.py
-python -m http.server 8080 --directory _site
+.venv\Scripts\python.exe -m http.server 8080 --bind 127.0.0.1 --directory _site
 ```
 
-Optional browser tests require Python Playwright/Chromium. Start the local app separately before `browser_smoke.py`; drawing during tests writes history, so use isolated test data. `python scripts/artwork_review.py` regenerates the fixed visual sample; it is not required for CI.
+Open `http://127.0.0.1:8080/` for a manual preview. Stop the server with Ctrl+C before continuing. The optional Flask smoke test starts its own temporary server and database when called without a URL. Passing a URL instead writes draws to that instance. `python scripts/artwork_review.py` regenerates the fixed visual sample; it is not required for CI.
 
 ```powershell
-python -m pip install playwright
-python -m playwright install chromium
-python tests/browser_smoke.py http://127.0.0.1:5000
-python tests/site_smoke.py
+.venv\Scripts\python.exe -m pip install playwright
+.venv\Scripts\python.exe -m playwright install chromium
+.venv\Scripts\python.exe tests/browser_smoke.py
+.venv\Scripts\python.exe tests/site_smoke.py
 ```
 
 `site_smoke.py` expects the static build first. Tests cover reachability/non-repeating cycles, persistence/concurrency, offline initial data, error dates, update fallback, pagination and desktop/mobile interactions. Statistical checks are not proof of physical randomness.
