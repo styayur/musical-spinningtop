@@ -1,8 +1,8 @@
 Flask>=3.1.3,<4
-fonttools==4.60.2
+fonttools==4.69.1
 # Independent PNG readback for tests and the offline transparency review.
 pypng==0.20220715.0
 resvg-py==0.3.0; python_version < "3.10"
-resvg-py==0.5.0; python_version >= "3.10"
+resvg-py==0.6.0; python_version >= "3.10"
 requests>=2.32.5,<2.33; python_version < "3.10"
 requests>=2.34.2,<3; python_version >= "3.10"
